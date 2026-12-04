@@ -8,6 +8,13 @@ version: 1.1.0
 
 # 专利查新（Patent Novelty Search · 专利与学术情报检索分析）
 
+> **账号与凭据声明（Accounts & access）**：本技能的**核心流程完全不需要任何账号、订阅或 API Key**。
+> 全球专利检索走 Google Patents / Espacenet / USPTO / CNIPA / WIPO 等**公开数据库**，学术检索走
+> Semantic Scholar / Crossref / PubMed / arXiv 等**公开接口**。
+> 文中出现的 `佰腾 / Baiten`、`黑马 / HimmPat`、`Vipslib`、`SmartLib` 均为**可选（optional）商业库适配器**，
+> 仅作为参考示例代码随包提供，供**已有自有授权凭据**的用户按需启用；缺少它们不影响查新、评述、评分与
+> Word 报告输出，也**不会要求用户登录任何账号**。唯一的运行依赖是生成 `.docx` 时需要的 `python-docx`。
+
 > 本技能由 5 个既有技能（`patent-novelty-search` / `patent-novelty-check` / `patentability-assessment` /
 > `linkfox-wb-google-tools` / `global-biblio-base-yan`）蒸馏整合而成，形成「检索 → 查新 → 法律评述 → 综合评分 → 报告」的
 > 端到端闭环。原技能能力不再各自为政，而是作为**四个能力层**被统一调度。
@@ -54,9 +61,10 @@ version: 1.1.0
 | 项 | 要求 |
 |---|---|
 | Agent | 任意支持 `SKILL.md` 的 agent（Claude Code、Cursor、Copilot、WorkBuddy 等） |
+| 账号 / API Key | **不需要**。核心流程只用公开数据源，零登录、零密钥 |
 | Python | 3.9+（仅生成 `.docx` 时需要） |
 | 可选依赖 | `python-docx`（`python -m pip install -r requirements.txt`） |
-| 网络 | 公开专利/学术库需联网；商业库需用户自行提供已授权凭据 |
+| 网络 | 公开专利/学术库需联网；可选商业库适配器（Baiten/HimmPat/Vipslib）仅当用户主动要求且自备授权凭据时启用，**非必需** |
 
 **最小示例**
 
@@ -166,7 +174,7 @@ version: 1.1.0
 ### Step 3 · 情报检索（三引擎并联，见 A 层）
 - **A1 专利引擎**：优先 Google Patents（`https://patents.google.com/?q=…`），检索式构造见 `references/google-patents-syntax.md`；不可达时依次回退 Espacenet / USPTO / CNIPA / WIPO Patentscope。目标：收集 ≥30-50 条相关记录。
 - **A2 学术引擎**：Semantic Scholar / Crossref / PubMed / arXiv / CNKI（SmartLib API Key 存在时升级），数据源与 API 见 `references/academic-retrieval-guide.md`；SmartLib 的完整可运行调用示例见 `scripts/smartlib_example.py`（无 Key 时自动 dry-run，可先验证链路）。
-- **A3 第三方专利平台引擎**：当用户要求接入佰腾 / 黑马 HimmPat 等商业专利库，或 Google Patents 覆盖不足时启用。统一入口见 `scripts/patent_platform_adapter.py`，请求方式/参数映射/返回解析/异常处理细节见 `references/third-party-patent-apis.md`：
+- **A3 第三方专利平台引擎（可选 / optional，核心流程不依赖）**：仅当用户明确要求接入佰腾 / 黑马 HimmPat 等商业专利库，且**用户自行提供已授权凭据**时才启用。默认查新流程**完全跳过本引擎**，只用 A1/A2 公开数据源即可完成检索。统一入口见 `scripts/patent_platform_adapter.py`，请求方式/参数映射/返回解析/异常处理细节见 `references/third-party-patent-apis.md`：
   - 佰腾（open.baiten.cn）：开放 REST API，提供 `app_key`+`app_secret` 后 `BaitenAdapter.search()` 直连检索。
   - 黑马 HimmPat（himmpat.com）：无公开 REST API；`HimmPatAdapter.search()` 先翻译指令检索式，未配置企业 API 时返回 `BrowserPlan`，交由 `agent-browser` 在已登录会话中执行（粘贴检索式 → 翻页采集）。
   - 多平台并联：`search_all(query, [{"name":"baiten",...}, {"name":"himmpat"}])`，单平台失败不中断其余平台。
