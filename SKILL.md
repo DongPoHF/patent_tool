@@ -1,9 +1,9 @@
 ---
 name: patent-novelty-search
 display_name: 专利查新
-description: 专利与学术情报检索分析一体化技能（中文名：专利查新）。当用户需要做专利查新、新颖性/创造性检索、现有技术检索、prior art search、可专利性评估、专利性分析、FTO 自由实施排查、查论文/文献/期刊/专利/标准、或输出正式的专利检索分析报告（Word/.docx）时使用。整合四层能力：①双引擎情报检索（Google Patents 全球专利库 + Semantic Scholar/Crossref/PubMed/arXiv/CNKI 学术库）；②查新主干（技术方案结构化 → 技术特征提取 → 检索 → 相似度排序 → 逐特征对比 → 新颖性/创造性评述）；③法律细节分析（中国《专利法》三步法 / 美国 35 U.S.C. §102/§103）；④USPTO 四维专利性综合评分与申请建议。触发词：专利查新、查新检索、新颖性、创造性、现有技术、对比文件、可专利性、专利性分析、FTO、专利检索、 infringment 排查、查论文、找文献、文献综述。不涉及专利申请撰写、权利要求代写或答复审查意见的代理工作。
+description: "Use when the user asks for patent novelty search, prior art search, patentability assessment, FTO freedom-to-operate checks, patent claim charts, or a formal patent search report in Word/.docx. 中文触发：专利查新、现有技术检索、新颖性/创造性评述、可专利性评估、FTO 排查、对比文件、文献综述。整合 Google Patents 与 Semantic Scholar/Crossref/PubMed/arXiv/CNKI 双引擎检索，中国三步法与美国 35 U.S.C. §102/§103 法律评述，USPTO 四维评分，并输出 .docx 报告。不做专利申请撰写、权利要求代写或审查意见答复。"
 agent_created: true
-version: 1.0.0
+version: 1.1.0
 ---
 
 # 专利查新（Patent Novelty Search · 专利与学术情报检索分析）
@@ -44,6 +44,30 @@ version: 1.0.0
 - **意图触发**：用户要求输出「专利检索分析报告 / 特征对比表 / 检索策略记录 / 可专利性评分 / 申请建议」。
 - **手动调用**：`/patent-novelty-search` 或 `@skill:patent-novelty-search`。
 - **不触发（转其他技能）**：专利申请撰写与权利要求代写 → `patent-writer-101` / `patent-101`；审查意见答复 → `patent-oa`；纯主题知识问答 → 直接回答；引文真伪核查 → 引用核查工具。
+
+> **外部技能说明**：上面提到的 `patent-writer-101` / `patent-101` / `patent-oa` / `agent-browser` 仅为可选的手工衔接建议，**不是本技能的运行时依赖**。缺少它们不影响查新检索、评述、评分与 Word 报告输出。
+
+### 1.4 快速开始（Quick start）
+
+**环境要求**
+
+| 项 | 要求 |
+|---|---|
+| Agent | 任意支持 `SKILL.md` 的 agent（Claude Code、Cursor、Copilot、WorkBuddy 等） |
+| Python | 3.9+（仅生成 `.docx` 时需要） |
+| 可选依赖 | `python-docx`（`python -m pip install -r requirements.txt`） |
+| 网络 | 公开专利/学术库需联网；商业库需用户自行提供已授权凭据 |
+
+**最小示例**
+
+输入（可直接复制）：
+
+```
+对「一种基于注意力机制的多模态医学图像分割方法」做查新检索，
+法域 CN + US，输出含特征对比表和可专利性评分的 Word 报告。
+```
+
+预期产出：`基于注意力机制的多模态医学图像分割方法_专利查新检索报告.docx`，章节结构与 `references/report-template.md` 一致。完整示例见 `examples/sample-input.md` 与 `examples/sample-output.md`。
 
 ## 二、输入形式（Inputs）
 
@@ -117,7 +141,7 @@ version: 1.0.0
 
 
 
-**三条路线（按用户目标选择）**：
+**四条路线（按用户目标选择）**：
 
 - **标准查新线**：A1 → B → C（轻评述）→ E  ⇒ 输出查新检索报告
 - **学术综述线**：A2 → 文献排序/引文追溯 → E  ⇒ 输出文献检索报告
@@ -170,13 +194,12 @@ version: 1.0.0
 2. 转为 Word：
 
 ```bash
-# python-docx 未安装时先装到托管 venv 的 site-packages：
-# <python> -m pip install python-docx --target <venv>/Lib/site-packages
-PYTHONPATH="<venv>/Lib/site-packages" "<python>" \
-  C:/Users/Administrator/.workbuddy/skills/patent-novelty-search/scripts/build_docx.py \
-  报告.md 输出报告.docx
+# 在本技能根目录执行（SKILL.md 所在目录）
+python -m pip install python-docx        # 或：python -m pip install -r requirements.txt
+python scripts/build_docx.py 报告.md 输出报告.docx
 ```
-路径一律使用 Windows 正斜杠风格（`C:/...`），不要用 Git Bash 的 `/tmp` 路径。转换失败时回退为 python-docx 按模板章节逐段写入。
+
+若当前工作目录不是技能根目录，把 `scripts/build_docx.py` 换成实际路径即可。脚本只读写命令行给出的两个文件，不修改系统配置、不安装依赖、不发起网络请求。转换失败时回退为按 `references/report-template.md` 的章节逐段手写 `.docx`。
 
 ---
 
@@ -214,6 +237,10 @@ PYTHONPATH="<venv>/Lib/site-packages" "<python>" \
 | `scripts/smartlib_example.py` | SmartLib 开放平台调用示例：初始化配置 + 核心接口（consume/search/detail/download/quota/citations/expand）+ 最小可运行示例；无 Key 时自动 dry-run |
 | `scripts/patent_platform_adapter.py` | **第三方专利平台统一接入层（A3）**：`UnifiedPatentQuery`/`PatentDoc`/`UnifiedPatentResult` 归一化模型 + `BaitenAdapter`(佰腾开放API) / `HimmPatAdapter`(黑马指令检索式+浏览器计划) + 异常体系 + `search_all` 多平台并联 |
 | `references/third-party-patent-apis.md` | 第三方专利平台接入参考：平台形态概览、统一入口架构、佰腾(请求方式/签名/参数映射/返回解析/异常)、黑马(访问方式/检索式映射/返回解析/异常)、通用异常分类与重试策略 |
+| `examples/sample-input.md` | 最小可复现的用户输入示例（查新 + FTO + Word 报告） |
+| `examples/sample-output.md` | 对应的期望报告结构与表格字段示例 |
+| `requirements.txt` | 可选 Python 依赖清单（仅生成 `.docx` 需要） |
+| `LISTING.md` | Agensi.io 免费上架文案与触发词（供上架时复制） |
 
 ---
 
