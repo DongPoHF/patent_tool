@@ -16,6 +16,8 @@
 - [使用方法](#使用方法)
 - [第三方专利平台接入](#第三方专利平台接入)
 - [输出报告](#输出报告)
+- [示例](#示例)
+- [Agensi 免费版](#agensi-免费版)
 - [边界与免责声明](#边界与免责声明)
 - [License](#license)
 
@@ -108,6 +110,12 @@
 patent_tool/
 ├── SKILL.md                                  # 技能主文件（触发词 + 完整工作流）
 ├── README.md                                 # 本文件
+├── LICENSE                                   # MIT 许可
+├── requirements.txt                          # 可选 Python 依赖（仅生成 .docx 需要）
+├── LISTING.md                                # Agensi.io 免费上架文案
+├── examples/                                 # 输入 / 输出示例
+│   ├── sample-input.md
+│   └── sample-output.md
 ├── references/                               # 参考文档
 │   ├── legal-standards.md                    # 新颖性/创造性评述标准（CN 三步法 + US §102/§103）
 │   ├── report-template.md                    # Word 报告的 Markdown 章节模板
@@ -149,7 +157,7 @@ patent_tool/
 安装 `python-docx`：
 
 ```bash
-python -m pip install python-docx
+python -m pip install -r requirements.txt
 ```
 
 ---
@@ -245,6 +253,23 @@ results = search_all(query, [
 ```bash
 python scripts/build_docx.py 报告.md 输出报告.docx
 ```
+
+---
+
+## 示例
+
+- [`examples/sample-input.md`](examples/sample-input.md)：可直接复制的用户输入（查新 + FTO + Word 报告）。
+- [`examples/sample-output.md`](examples/sample-output.md)：期望的报告章节、表格字段与特征对比表示例。
+
+---
+
+## Agensi 免费版
+
+本技能已在 Agensi.io **免费上架**，方便专利从业者在不使用 GitHub 的情况下发现与使用：
+
+- Agensi 页面：上架后填入（GitHub 版本始终免费，两者内容一致）。
+- 上架文案与触发词见 [`LISTING.md`](LISTING.md)。
+- 如需商业专利库适配、定制报告模板等增量能力，请单独说明；不要在本仓库放置任何密钥或付费墙内容。
 
 ---
 
